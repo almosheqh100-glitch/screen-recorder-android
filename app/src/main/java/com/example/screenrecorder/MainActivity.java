@@ -13,7 +13,7 @@ import android.widget.*;
 
 public class MainActivity extends Activity {
  private TextView status;
- private Button record;
+ private Button record, pauseResume;
  private CheckBox mic;
  private boolean requesting;
  private final Handler handler = new Handler();
@@ -21,7 +21,9 @@ public class MainActivity extends Activity {
   record.setText(ScreenRecordService.recording ? "إيقاف التسجيل" : "بدء التسجيل");
   record.setEnabled(!requesting && !ScreenRecordService.starting);
   mic.setEnabled(!ScreenRecordService.recording && !requesting && !ScreenRecordService.starting);
-  status.setText(ScreenRecordService.recording ? "جارٍ تسجيل الشاشة" : ScreenRecordService.message);
+  pauseResume.setVisibility(ScreenRecordService.recording ? android.view.View.VISIBLE : android.view.View.GONE);
+  pauseResume.setText(ScreenRecordService.paused ? ScreenRecordService.RESUME_LABEL : ScreenRecordService.PAUSE_LABEL);
+  status.setText(ScreenRecordService.message);
   handler.postDelayed(this, 500);
  }};
  public void onCreate(Bundle state) {
@@ -33,11 +35,17 @@ public class MainActivity extends Activity {
   record=new Button(this); box.addView(record); record.setOnClickListener(v -> {
    if(ScreenRecordService.recording) stopService(new Intent(this,ScreenRecordService.class)); else begin();
   });
+  pauseResume=new Button(this); pauseResume.setVisibility(android.view.View.GONE); box.addView(pauseResume);
+  pauseResume.setOnClickListener(v -> {
+   if(!ScreenRecordService.recording)return;
+   String action=ScreenRecordService.paused ? ScreenRecordService.ACTION_RESUME : ScreenRecordService.ACTION_PAUSE;
+   startService(new Intent(this,ScreenRecordService.class).setAction(action));
+  });
   Button library=new Button(this); library.setText("مقاطع الفيديو المسجلة"); box.addView(library); library.setOnClickListener(v -> startActivity(new Intent(this,RecordingsActivity.class)));
   Button update=new Button(this); update.setText("التحقق من التحديث"); box.addView(update); update.setOnClickListener(v -> UpdateChecker.check(this,true));
   Button overlay=new Button(this); overlay.setText("تفعيل زر إيقاف عائم (اختياري)"); box.addView(overlay);
   overlay.setOnClickListener(v -> startActivity(new Intent(Settings.ACTION_MANAGE_OVERLAY_PERMISSION,Uri.parse("package:"+getPackageName()))));
-  TextView help=new TextView(this); help.setText("يمكن الإيقاف من الإشعار. تُحفظ التسجيلات داخل التطبيق. افتح مقاطع الفيديو المسجلة لمشاهدتها. الصوت المدعوم: الميكروفون فقط."); box.addView(help);
+  TextView help=new TextView(this); help.setText("يمكن الإيقاف المؤقت والاستكمال وإنهاء التسجيل من الإشعار. تُحفظ التسجيلات داخل التطبيق. افتح مقاطع الفيديو المسجلة لمشاهدتها. الصوت المدعوم: الميكروفون فقط."); box.addView(help);
   setContentView(box);
   UpdateChecker.check(this,false);
  }
